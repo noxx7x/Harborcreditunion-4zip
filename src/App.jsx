@@ -87,9 +87,9 @@ function Brand({siteName='CashPlus'}) {
 }
 function fmtNum(n) { return new Intl.NumberFormat('en-US').format(n || 0); }
 
-function PublicNav({links,settings,onSwitch,user,onSignOut}) {
+function PublicNav({links,settings,onSwitch,onAccount,user,onSignOut}) {
   const [open,setOpen]=useState(false);
-  return <header className="public-nav"><Brand siteName={settings?.siteName}/><nav className={`public-links ${open?'mobile-nav-open':''}`} aria-label="Main navigation">{links.filter(l=>l.enabled).sort((a,b)=>a.order-b.order).map(l=><Link key={l.id} to={l.href} onClick={()=>setOpen(false)}>{l.label}</Link>)}</nav><div className="public-actions">{user?(<><button onClick={onSwitch} className="btn btn-primary btn-small" title="Open Admin Studio">Admin Studio</button><button onClick={onSignOut} className="btn btn-outline btn-small">Sign out</button></>):(<><Link className="btn btn-outline btn-small" to="/login">Sign in</Link><Link className="btn btn-primary btn-small" to="/register">Get started</Link><button onClick={onSwitch} className="btn btn-quiet btn-small" title="Sign in to Admin Studio">Studio</button></>)}<button className="btn mobile-menu" aria-label="Open navigation" onClick={()=>setOpen(!open)}><Icon name="menu"/></button></div></header>;
+  return <header className="public-nav"><Brand siteName={settings?.siteName}/><nav className={`public-links ${open?'mobile-nav-open':''}`} aria-label="Main navigation">{links.filter(l=>l.enabled).sort((a,b)=>a.order-b.order).map(l=><Link key={l.id} to={l.href} onClick={()=>setOpen(false)}>{l.label}</Link>)}</nav><div className="public-actions">{user?(user.role==='Customer'?<><button onClick={onAccount} className="btn btn-primary btn-small" title="Open your CashPlus account">My account</button><button onClick={onSignOut} className="btn btn-outline btn-small">Sign out</button></>:<><button onClick={onSwitch} className="btn btn-primary btn-small" title="Open Admin Studio">Admin Studio</button><button onClick={onSignOut} className="btn btn-outline btn-small">Sign out</button></>):(<><Link className="btn btn-outline btn-small" to="/customer/login">Sign in</Link><Link className="btn btn-primary btn-small" to="/register">Get started</Link><button onClick={onSwitch} className="btn btn-quiet btn-small" title="Sign in to Admin Studio">Studio</button></>)}<button className="btn mobile-menu" aria-label="Open navigation" onClick={()=>setOpen(!open)}><Icon name="menu"/></button></div></header>;
 }
 function Footer({settings,links}) { return <footer className="public-footer"><div className="footer-inner"><div><Brand siteName={settings?.siteName}/><div className="footer-copy" style={{marginTop:13}}>{settings?.description || 'A demo website experience. No live financial services.'}</div></div><div className="footer-links">{links.filter(l=>l.enabled).sort((a,b)=>a.order-b.order).map(l=><Link key={l.id} to={l.href}>{l.label}</Link>)}<Link to="/admin">Admin studio</Link></div></div></footer>; }
 function ChartCard() { return <div className="hero-art" aria-label="Illustrative account dashboard"><div className="finance-top"><div className="finance-tile"><label>Illustrative balance</label><div className="balance">$2,047.37</div><div className="balance-sub">+5.2% this month</div></div><div className="finance-tile reward-tile"><label>Rewards earned</label><div className="reward-number">$86.40</div><span style={{fontSize:11}}>Explore rewards &nbsp; →</span></div></div><div className="chart-box"><div className="chart-head"><span>Monthly overview</span><span>Last 30 days</span></div><svg className="chart-svg" viewBox="0 0 520 150" preserveAspectRatio="none"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#55d4ae"/><stop offset="1" stopColor="#55d4ae" stopOpacity="0"/></linearGradient></defs><path className="spark-fill" d="M0 116 C22 106 42 100 63 94 C82 87 101 108 120 100 C141 91 153 73 172 85 C195 98 210 96 229 75 C248 57 266 91 286 72 C306 54 320 89 337 59 C356 35 380 78 397 72 C415 67 431 42 453 58 C469 68 490 32 520 27 L520 150 L0 150 Z"/><path className="spark-stroke" d="M0 116 C22 106 42 100 63 94 C82 87 101 108 120 100 C141 91 153 73 172 85 C195 98 210 96 229 75 C248 57 266 91 286 72 C306 54 320 89 337 59 C356 35 380 78 397 72 C415 67 431 42 453 58 C469 68 490 32 520 27"/></svg></div></div>; }
@@ -811,6 +811,10 @@ function AuthPage({register,go,user,onAuthSuccess,onSignOut,redirectTo,requireAd
   setError('');
  }
 
+  if (user?.role === 'Customer') {
+   return <CustomerAccountPage user={user} go={go} onSignOut={onSignOut}/>;
+  }
+
  return (
   <div className="auth-wrap">
    <section className="auth-story">
@@ -874,7 +878,7 @@ function AuthPage({register,go,user,onAuthSuccess,onSignOut,redirectTo,requireAd
       </button>
       <div className="auth-switch">
        {register ? 'Already have an account? ' : 'Have an invitation code? '}
-       <button type="button" className="link-button" onClick={()=>go(register ? '/login' : '/register')}>
+        <button type="button" className="link-button" onClick={()=>go(register ? '/login?team=1' : '/register?team=1')}>
         {register ? 'Sign in' : 'Activate your account'}
        </button>
       </div>
@@ -906,6 +910,112 @@ function AuthPage({register,go,user,onAuthSuccess,onSignOut,redirectTo,requireAd
   </div>
  );
 }
+
+function CustomerAuthPage({register,go,user,onAuthSuccess,onSignOut}) {
+ const [name,setName]=useState('');
+ const [email,setEmail]=useState('');
+ const [password,setPassword]=useState('');
+ const [confirmPassword,setConfirmPassword]=useState('');
+ const [error,setError]=useState('');
+ const [submitting,setSubmitting]=useState(false);
+
+ async function handleSubmit(e) {
+  e.preventDefault();
+  if(submitting)return;
+  setError('');
+  if(register&&password!==confirmPassword){
+   setError('Passwords do not match.');
+   return;
+  }
+  setSubmitting(true);
+  try {
+   const data=register
+    ? await authApi.customerRegister({name:name.trim(),email:email.trim(),password})
+    : await authApi.customerLogin({email:email.trim(),password});
+   await onAuthSuccess(data.user,'/account');
+  } catch(err) {
+   setError(err.message||(register?'Unable to create your account.':'Invalid email or password.'));
+  } finally {
+   setSubmitting(false);
+  }
+ }
+
+ if(user){
+  return <CustomerAccountPage user={user} go={go} onSignOut={onSignOut}/>;
+ }
+
+ return (
+  <div className="auth-wrap">
+   <section className="auth-story">
+    <Brand/>
+    <h1>{register?'A clearer start.':'Welcome back.'}</h1>
+    <p>{register?'Create your CashPlus profile to keep your preferences together.':'Sign in to see your CashPlus customer profile.'}</p>
+    <ul className="auth-perks">
+     <li>Your profile saved securely in CashPlus</li>
+     <li>Private sign-in with a protected session</li>
+     <li>Public pages stay available to everyone</li>
+    </ul>
+   </section>
+   <main className="auth-main">
+    <form className="auth-card" onSubmit={handleSubmit}>
+     <span className="eyebrow">CashPlus customer account</span>
+     <h2>{register?'Create your account':'Sign in'}</h2>
+     <p>{register?'Use your email and a password to create a customer profile.':'Sign in with the email and password for your customer profile.'}</p>
+     {error&&<div className="form-error" role="alert">{error}</div>}
+     {register&&<div className="field"><label htmlFor="customer-name">Full name</label><input id="customer-name" required minLength={1} maxLength={100} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Your name"/></div>}
+     <div className="field"><label htmlFor="customer-email">Email address</label><input id="customer-email" type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com"/></div>
+     <div className="field"><label htmlFor="customer-password">Password</label><input id="customer-password" type="password" required minLength={8} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={register?'new-password':'current-password'} placeholder="At least 8 characters"/></div>
+     {register&&<div className="field"><label htmlFor="customer-confirm-password">Confirm password</label><input id="customer-confirm-password" type="password" required minLength={8} maxLength={128} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" placeholder="Enter your password again"/></div>}
+     <button className="btn btn-dark auth-submit" type="submit" disabled={submitting}>{submitting?(register?'Creating account…':'Signing in…'):(register?'Create account':'Sign in')} <Icon name="arrow" size={14}/></button>
+     {register&&<div className="demo-note">Customer accounts are separate from Admin Studio team accounts. Email verification is not enabled yet.</div>}
+     <div className="auth-switch">{register?'Already have a customer account? ':'New to CashPlus? '}<button type="button" className="link-button" onClick={()=>go(register?'/customer/login':'/register')}>{register?'Sign in':'Create an account'}</button></div>
+     <div style={{textAlign:'center',marginTop:14}}><Link className="text-link" to="/">← Back to public website</Link></div>
+    </form>
+   </main>
+  </div>
+ );
+}
+
+function CustomerAccountPage({user,go,onSignOut}) {
+ const isCustomer=user?.role==='Customer';
+ return (
+  <div className="public-wrap">
+   <PublicNav
+    links={[]}
+    settings={{siteName:'CashPlus'}}
+    onSwitch={()=>go('/admin')}
+    onAccount={()=>go('/account')}
+    user={user}
+    onSignOut={onSignOut}
+   />
+   <main className="page-width customer-account">
+    <div className="page-hero">
+     <span className="eyebrow">Customer account</span>
+     <h1>{isCustomer?`Welcome, ${user.name.split(' ')[0]}.`:'Your CashPlus account'}</h1>
+     <p>{isCustomer?'Your customer profile is ready. This account is separate from the CashPlus team workspace.':'You are signed in with a CashPlus team account, not a customer profile.'}</p>
+    </div>
+    <section className="customer-profile-card">
+     <div className="customer-profile-avatar">{getInitials(user?.name)}</div>
+     <div className="customer-profile-info">
+      <span className="customer-profile-label">Signed in as</span>
+      <strong>{user?.name}</strong>
+      <span>{user?.email}</span>
+      <span className="customer-role-pill">{isCustomer?'Customer account':`${user?.role} · Admin Studio`}</span>
+     </div>
+     <div className="customer-profile-actions">
+      {isCustomer
+       ? <button type="button" className="btn btn-primary" onClick={()=>go('/')}>Explore CashPlus</button>
+       : <button type="button" className="btn btn-primary" onClick={()=>go('/admin')}>Open Admin Studio</button>}
+      <button type="button" className="btn btn-outline" onClick={onSignOut}>Sign out</button>
+     </div>
+    </section>
+    {isCustomer&&<div className="demo-note customer-account-note">Your profile sign-in is active. CashPlus financial accounts and transactions are not connected to this website.</div>}
+   </main>
+   <Footer settings={{siteName:'CashPlus',description:'Everyday money, made clearer.'}} links={[]}/>
+  </div>
+ );
+}
+
 function ConfirmationPage() { return <main className="page-width"><div className="confirmation-card"><div className="success-mark"><Icon name="check" size={27}/></div><span className="eyebrow">Demo confirmation</span><h1 style={{fontSize:37,letterSpacing:'-1.4px',margin:'13px 0'}}>All set for a closer look.</h1><p style={{color:'#656a74',fontSize:14,lineHeight:1.7,maxWidth:490,margin:'0 auto 24px'}}>This is a sample results screen. No payment, account, or financial transaction has taken place.</p><div className="panel" style={{textAlign:'left',maxWidth:430,margin:'0 auto 22px'}}><div style={{display:'flex',justifyContent:'space-between',padding:'8px 0',fontSize:12,borderBottom:'1px solid #eee'}}><span>Reference</span><span style={{fontFamily:'var(--font-mono)'}}>CP-DEMO-0427</span></div><div style={{display:'flex',justifyContent:'space-between',padding:'8px 0',fontSize:12,borderBottom:'1px solid #eee'}}><span>Status</span><span style={{color:'var(--emerald)'}}>Demo complete</span></div><div style={{display:'flex',justifyContent:'space-between',padding:'8px 0',fontSize:12}}><span>Date</span><span>Sample result</span></div></div><Link className="btn btn-dark" to="/">Back to CashPlus</Link></div></main>; }
 
 const navGroups=[{label:'Workspace',items:[['Overview','/admin','grid'],['Pages','/admin/pages','pages'],['Visual builder','/admin/builder','edit'],['Templates','/admin/templates','layers'],['Media library','/admin/media','image'],['Navigation','/admin/navigation','globe']]},{label:'Management',items:[['Users','/admin/users','users',true],['Settings','/admin/settings','settings'],['Deployment history','/admin/deployment','deploy']]}];
@@ -2883,7 +2993,7 @@ function App() {
  useEffect(()=>{fetchCms()},[fetchCms]);
 
  useEffect(()=>{
-  if(loading||currentUser)return;
+   if(loading||(currentUser&&currentUser.role!=='Customer'))return;
   if(route.startsWith('/admin')||route==='/login'||route==='/register'||route==='/confirmation')return;
   const normalizedRoute=route==='/'?'/':route.replace(/\/+$/,'')||'/';
   const matchedPage=store.pages.find(p=>p.slug===normalizedRoute&&p.status==='Published');
@@ -3003,8 +3113,10 @@ function App() {
   setCurrentUser(null);
   await fetchCms();
   toast('Signed out');
-  if(route.startsWith('/admin')){
+   if(route.startsWith('/admin')||route==='/login'||route==='/register'){
    go('/login');
+   }else if(route==='/account'||route.startsWith('/customer/')){
+    go('/customer/login');
   }
  };
 
@@ -3149,6 +3261,28 @@ function App() {
  }
 
  const admin=route.startsWith('/admin');
+  if(admin&&currentUser?.role==='Customer'){
+   return (
+    <div className="auth-wrap">
+     <section className="auth-story">
+      <Brand/>
+      <h1>Customer access stays separate.</h1>
+      <p>CashPlus customer accounts cannot open the team-only Admin Studio.</p>
+     </section>
+     <main className="auth-main">
+      <div className="auth-card">
+       <span className="eyebrow">Signed in as a customer</span>
+       <h2>Admin Studio is for the team</h2>
+       <p>Sign out of your customer profile before using a separate team account.</p>
+       <div style={{display:'grid',gap:10}}>
+        <button type="button" className="btn btn-primary" onClick={()=>go('/account')}>Return to my account</button>
+        <button type="button" className="btn btn-outline" onClick={handleSignOut}>Sign out</button>
+       </div>
+      </div>
+     </main>
+    </div>
+   );
+  }
  if(admin&&!currentUser){
   const requested = route + (window.location.search || '');
   return (
@@ -3181,7 +3315,35 @@ function App() {
   else view=<AdminHome pages={pages} templates={store.templates} activities={store.activities} viewHistory={store.viewHistory} go={go} user={currentUser}/>;
   return <><AdminShell route={route} publicMode={publicMode} onPublic={()=>go('/')} settings={store.settings} user={currentUser} onSignOut={handleSignOut}>{view}</AdminShell>{confirm&&<Modal title="Please confirm" onClose={()=>setConfirm(null)} actions={<><button className="btn btn-outline" onClick={()=>setConfirm(null)}>Cancel</button><button className="btn btn-danger" onClick={()=>{confirm.action();setConfirm(null)}}>Confirm</button></>}><p>{confirm.message}</p></Modal>}{toastText&&<div role="status" className="toast">{toastText}</div>}</>;
  }
- if(route==='/login'||route==='/register'){
+  if(route==='/customer/login'||route==='/customer/register'){
+   return (
+    <>
+     <CustomerAuthPage
+      key={route}
+      register={route==='/customer/register'}
+      go={go}
+      user={currentUser}
+      onAuthSuccess={handleAuthSuccess}
+      onSignOut={handleSignOut}
+     />
+     {toastText&&<div role="status" className="toast">{toastText}</div>}
+    </>
+   );
+  }
+  if(route==='/account'){
+   if(!currentUser){
+    return <CustomerAuthPage register={false} go={go} user={null} onAuthSuccess={handleAuthSuccess} onSignOut={handleSignOut}/>;
+   }
+   return <CustomerAccountPage user={currentUser} go={go} onSignOut={handleSignOut}/>;
+  }
+  const inviteRegistration=route==='/register'&&(
+   new URLSearchParams(window.location.search).has('invite')||
+   new URLSearchParams(window.location.search).get('team')==='1'
+  );
+  if(route==='/register'&&!inviteRegistration){
+   return <CustomerAuthPage register go={go} user={currentUser} onAuthSuccess={handleAuthSuccess} onSignOut={handleSignOut}/>;
+  }
+  if(route==='/login'||route==='/register'){
   const nextParam = new URLSearchParams(window.location.search).get('next');
   return (
    <>
@@ -3198,9 +3360,9 @@ function App() {
    </>
   );
  }
- if(route==='/confirmation')return <div className="public-wrap"><PublicNav links={store.navigation} settings={store.settings} onSwitch={()=>go('/admin')} user={currentUser} onSignOut={handleSignOut}/><ConfirmationPage/><Footer settings={store.settings} links={store.navigation}/></div>;
+  if(route==='/confirmation')return <div className="public-wrap"><PublicNav links={store.navigation} settings={store.settings} onSwitch={()=>go('/admin')} onAccount={()=>go('/account')} user={currentUser} onSignOut={handleSignOut}/><ConfirmationPage/><Footer settings={store.settings} links={store.navigation}/></div>;
  const homePage=store.pages.find(p=>p.slug==='/'&&p.status==='Published');
- return <div className="public-wrap"><PublicNav links={store.navigation} settings={store.settings} onSwitch={()=>go('/admin')} user={currentUser} onSignOut={handleSignOut}/>{route==='/'?<HomePage settings={store.settings} page={homePage}/>:<InfoPage route={route} settings={store.settings} pages={store.pages}/>}<Footer settings={store.settings} links={store.navigation}/>{toastText&&<div role="status" className="toast">{toastText}</div>}</div>;
+  return <div className="public-wrap"><PublicNav links={store.navigation} settings={store.settings} onSwitch={()=>go('/admin')} onAccount={()=>go('/account')} user={currentUser} onSignOut={handleSignOut}/>{route==='/'?<HomePage settings={store.settings} page={homePage}/>:<InfoPage route={route} settings={store.settings} pages={store.pages}/>}<Footer settings={store.settings} links={store.navigation}/>{toastText&&<div role="status" className="toast">{toastText}</div>}</div>;
 }
 
 export default App;

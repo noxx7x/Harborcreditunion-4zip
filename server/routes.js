@@ -34,6 +34,7 @@ import {
   parseCookies,
   getSessionSecret,
 } from "./auth.js";
+import customerAuthRouter from "./customer-auth.js";
 
 const router = express.Router();
 
@@ -204,6 +205,9 @@ router.use((req, res, next) => {
 });
 
 router.use(attachAuth);
+const requireTeam = requireRole(...VALID_ROLES);
+const isTeamUser = (user) => Boolean(user && VALID_ROLES.has(user.role));
+router.use("/customer-auth", customerAuthRouter);
 
 // Authentication
 router.get("/auth/me", (req, res) => {
@@ -221,7 +225,7 @@ router.post("/auth/login", async (req, res, next) => {
     }
 
     const [userRow] = await db.select().from(users).where(eq(users.email, email)).limit(1);
-    if (!userRow || userRow.status !== "Active" || !verifyPassword(password, userRow.passwordHash)) {
+    if (!userRow || !VALID_ROLES.has(userRow.role) || userRow.status !== "Active" || !verifyPassword(password, userRow.passwordHash)) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
 
@@ -362,7 +366,11 @@ router.post("/auth/change-password", requireAuth, async (req, res, next) => {
 // Workspace user management (Administrator only)
 router.get("/users", requireRole("Administrator"), async (_req, res, next) => {
   try {
-    const rows = await db.select().from(users).orderBy(asc(users.createdAt));
+    const rows = await db
+      .select()
+      .from(users)
+      .where(inArray(users.role, [...VALID_ROLES]))
+      .orderBy(asc(users.createdAt));
     res.json(rows.map(serializeUser));
   } catch (err) {
     next(err);
@@ -562,7 +570,7 @@ router.delete("/users/:id", requireRole("Administrator"), async (req, res, next)
 // Full CMS state bootstrap (public visitors receive published pages, navigation, and settings only)
 router.get("/cms", async (req, res, next) => {
   try {
-    const isAuthed = Boolean(req.user);
+    const isAuthed = isTeamUser(req.user);
 
     const [pageRows, navRows, settingsRows] = await Promise.all([
       db.select().from(pages).orderBy(asc(pages.sortOrder), asc(pages.createdAt)),
@@ -640,7 +648,7 @@ router.get("/cms", async (req, res, next) => {
 router.post("/pages/view", async (req, res, next) => {
   try {
     // Do not count visits from authenticated Admin Studio users previewing the site
-    if (req.user) {
+    if (isTeamUser(req.user)) {
       return res.json({ counted: false, reason: "authenticated_admin" });
     }
 
@@ -750,13 +758,13 @@ router.get("/pages", async (req, res, next) => {
       .select()
       .from(pages)
       .orderBy(asc(pages.sortOrder), asc(pages.createdAt));
-    res.json(req.user ? rows : rows.filter((p) => p.status === "Published"));
+    res.json(isTeamUser(req.user) ? rows : rows.filter((p) => p.status === "Published"));
   } catch (err) {
     next(err);
   }
 });
 
-router.post("/pages", requireAuth, async (req, res, next) => {
+router.post("/pages", requireTeam, async (req, res, next) => {
   try {
     const { title, slug, template, status, content } = req.body || {};
     const cleanTitle = String(title || "").trim();
@@ -800,7 +808,7 @@ router.post("/pages", requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch("/pages/:id", requireAuth, async (req, res, next) => {
+router.patch("/pages/:id", requireTeam, async (req, res, next) => {
   try {
     const { id } = req.params;
     const [existing] = await db.select().from(pages).where(eq(pages.id, id)).limit(1);
@@ -861,7 +869,7 @@ router.delete("/pages/:id", requireRole("Administrator"), async (req, res, next)
 });
 
 // Templates
-router.get("/templates", requireAuth, async (_req, res, next) => {
+router.get("/templates", requireTeam, async (_req, res, next) => {
   try {
     const rows = await db
       .select()
@@ -886,7 +894,7 @@ router.get("/navigation", async (_req, res, next) => {
   }
 });
 
-router.post("/navigation", requireAuth, async (req, res, next) => {
+router.post("/navigation", requireTeam, async (req, res, next) => {
   try {
     const label = String(req.body?.label || "").trim();
     const href = String(req.body?.href || "/about").trim() || "/about";
@@ -916,7 +924,7 @@ router.post("/navigation", requireAuth, async (req, res, next) => {
   }
 });
 
-router.put("/navigation/reorder", requireAuth, async (req, res, next) => {
+router.put("/navigation/reorder", requireTeam, async (req, res, next) => {
   try {
     const { orderedIds } = req.body || {};
     if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
@@ -942,7 +950,7 @@ router.put("/navigation/reorder", requireAuth, async (req, res, next) => {
   }
 });
 
-router.patch("/navigation/:id", requireAuth, async (req, res, next) => {
+router.patch("/navigation/:id", requireTeam, async (req, res, next) => {
   try {
     const { id } = req.params;
     const updates = {};
@@ -966,7 +974,7 @@ router.patch("/navigation/:id", requireAuth, async (req, res, next) => {
   }
 });
 
-router.delete("/navigation/:id", requireAuth, async (req, res, next) => {
+router.delete("/navigation/:id", requireTeam, async (req, res, next) => {
   try {
     const { id } = req.params;
     const deleted = await db
@@ -1045,7 +1053,7 @@ router.put("/settings", requireRole("Administrator"), async (req, res, next) => 
 });
 
 // Activities
-router.get("/activities", requireAuth, async (_req, res, next) => {
+router.get("/activities", requireTeam, async (_req, res, next) => {
   try {
     const rows = await db
       .select()
@@ -1058,7 +1066,7 @@ router.get("/activities", requireAuth, async (_req, res, next) => {
   }
 });
 
-router.post("/activities", requireAuth, async (req, res, next) => {
+router.post("/activities", requireTeam, async (req, res, next) => {
   try {
     const label = String(req.body?.label || "").trim();
     const actor = req.user?.name || String(req.body?.actor || "You").trim() || "You";
@@ -1080,7 +1088,7 @@ router.post("/activities", requireAuth, async (req, res, next) => {
 });
 
 // Deployments (snapshots)
-router.get("/deployments", requireAuth, async (_req, res, next) => {
+router.get("/deployments", requireTeam, async (_req, res, next) => {
   try {
     const rows = await db
       .select({
@@ -1099,7 +1107,7 @@ router.get("/deployments", requireAuth, async (_req, res, next) => {
   }
 });
 
-router.post("/deployments", requireAuth, async (req, res, next) => {
+router.post("/deployments", requireTeam, async (req, res, next) => {
   try {
     const [pageRows, navRows, settingsRows] = await Promise.all([
       db.select().from(pages).orderBy(asc(pages.sortOrder), asc(pages.createdAt)),
@@ -1144,7 +1152,7 @@ router.post("/deployments", requireAuth, async (req, res, next) => {
   }
 });
 
-router.get("/deployments/:id", requireAuth, async (req, res, next) => {
+router.get("/deployments/:id", requireTeam, async (req, res, next) => {
   try {
     const { id } = req.params;
     const [row] = await db
@@ -1163,7 +1171,7 @@ router.get("/deployments/:id", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/deployments/:id/restore", requireAuth, async (req, res, next) => {
+router.post("/deployments/:id/restore", requireTeam, async (req, res, next) => {
   try {
     const { id } = req.params;
     const [deployment] = await db
@@ -1323,7 +1331,7 @@ router.post("/deployments/:id/restore", requireAuth, async (req, res, next) => {
 });
 
 // Media library (durable binary storage in PostgreSQL)
-router.get("/media", requireAuth, async (_req, res, next) => {
+router.get("/media", requireTeam, async (_req, res, next) => {
   try {
     const rows = await db
       .select({
@@ -1341,7 +1349,7 @@ router.get("/media", requireAuth, async (_req, res, next) => {
   }
 });
 
-router.post("/media", requireAuth, upload.single("file"), async (req, res, next) => {
+router.post("/media", requireTeam, upload.single("file"), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded." });

@@ -34,6 +34,18 @@ export const authApi = {
       body: JSON.stringify({ name, email, password, inviteToken }),
     }),
 
+  customerLogin: ({ email, password }) =>
+    request("/api/customer-auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+
+  customerRegister: ({ name, email, password }) =>
+    request("/api/customer-auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    }),
+
   logout: () =>
     request("/api/auth/logout", {
       method: "POST",
