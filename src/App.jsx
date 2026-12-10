@@ -2211,6 +2211,7 @@ function UsersView({user,toast,confirmAction,onUserActivity,go}) {
  const [inviteOpen,setInviteOpen]=useState(false);
  const [inviteForm,setInviteForm]=useState({name:'',email:'',role:'Editor'});
  const [generatedInvite,setGeneratedInvite]=useState(null);
+ const [resetResult,setResetResult]=useState(null);
  const [submitting,setSubmitting]=useState(false);
  const [busyId,setBusyId]=useState(null);
 
@@ -2276,6 +2277,20 @@ function UsersView({user,toast,confirmAction,onUserActivity,go}) {
    toast(`Generated a fresh invite link for ${updated.email}`);
   } catch (err) {
    toast(err.message || 'Failed to generate invite link');
+  } finally {
+   setBusyId(null);
+  }
+ }
+
+ async function handleResetPassword(targetUser) {
+  setBusyId(targetUser.id);
+  try {
+   const result = await usersApi.resetPassword(targetUser.id);
+   setResetResult(result);
+   toast(`Issued temporary password for ${result.email}`);
+   if (onUserActivity) onUserActivity(`Reset password for ${result.email}`);
+  } catch (err) {
+   toast(err.message || 'Failed to reset password');
   } finally {
    setBusyId(null);
   }
@@ -2369,6 +2384,16 @@ function UsersView({user,toast,confirmAction,onUserActivity,go}) {
            Invite link
           </button>
          )}
+         {!isSelf && u.status === 'Active' && (
+          <button
+           type="button"
+           className="link-button"
+           disabled={busyId === u.id}
+           onClick={() => confirmAction(`Reset password for ${u.name} (${u.email})? A one-time temporary password will be issued and all of their active sessions will be signed out immediately.`, () => handleResetPassword(u))}
+          >
+           Reset password
+          </button>
+         )}
          {!isSelf && (
           <button
            type="button"
@@ -2439,14 +2464,40 @@ function UsersView({user,toast,confirmAction,onUserActivity,go}) {
      </div>
     </Modal>
    )}
+   {resetResult && (
+    <Modal
+     title="Temporary password ready"
+     onClose={()=>setResetResult(null)}
+     actions={<button type="button" className="btn btn-primary" onClick={()=>setResetResult(null)}>Done</button>}
+    >
+     <p>
+      Share this temporary password with <strong>{resetResult.name}</strong> ({resetResult.email}). It is shown once,{' '}
+      {resetResult.sessionsRevoked > 0
+       ? `${resetResult.sessionsRevoked} active ${resetResult.sessionsRevoked === 1 ? 'session was' : 'sessions were'} signed out immediately`
+       : 'any existing sessions have been revoked'},
+      {' '}and they should update it in Settings after signing in.
+     </p>
+     <div className="field">
+      <label htmlFor="generated-temp-password">Temporary password</label>
+      <div style={{display:'flex',gap:8}}>
+       <input id="generated-temp-password" readOnly value={resetResult.temporaryPassword} style={{flex:1,fontFamily:'var(--font-mono)',fontSize:12}}/>
+       <button type="button" className="btn btn-outline btn-small" onClick={()=>copyInviteText(resetResult.temporaryPassword,'Temporary password')}>Copy</button>
+      </div>
+     </div>
+    </Modal>
+   )}
   </div>
  );
 }
 
-function SettingsView({settings,onSaveSettings,user}) {
+function SettingsView({settings,onSaveSettings,user,toast,onPasswordActivity}) {
  const isAdmin = user?.role === 'Administrator';
  const [form,setForm]=useState(settings);
  const [saving,setSaving]=useState(false);
+ const [pwForm,setPwForm]=useState({currentPassword:'',newPassword:'',confirmPassword:''});
+ const [pwSaving,setPwSaving]=useState(false);
+ const [pwError,setPwError]=useState('');
+ const [pwSuccess,setPwSuccess]=useState('');
  useEffect(()=>setForm(settings),[settings]);
  async function save(e){
   e.preventDefault();
@@ -2458,10 +2509,47 @@ function SettingsView({settings,onSaveSettings,user}) {
    setSaving(false);
   }
  }
+ async function handlePasswordSubmit(e){
+  e.preventDefault();
+  if(pwSaving)return;
+  setPwError('');
+  setPwSuccess('');
+  if(!pwForm.currentPassword){
+   setPwError('Enter your current password.');
+   return;
+  }
+  if(pwForm.newPassword.length < 8){
+   setPwError('New password must be at least 8 characters.');
+   return;
+  }
+  if(pwForm.newPassword !== pwForm.confirmPassword){
+   setPwError('New password and confirmation do not match.');
+   return;
+  }
+  if(pwForm.newPassword === pwForm.currentPassword){
+   setPwError('New password must be different from your current password.');
+   return;
+  }
+  setPwSaving(true);
+  try {
+   await authApi.changePassword({
+    currentPassword: pwForm.currentPassword,
+    newPassword: pwForm.newPassword,
+   });
+   setPwForm({currentPassword:'',newPassword:'',confirmPassword:''});
+   setPwSuccess('Your password has been updated and other active sessions were signed out.');
+   if(toast) toast('Password updated');
+   if(onPasswordActivity) onPasswordActivity('Updated account password');
+  } catch (err) {
+   setPwError(err.message || 'Failed to update password.');
+  } finally {
+   setPwSaving(false);
+  }
+ }
  return (
   <div className="admin-content">
-   <PageHeader title="Settings" subtitle="Shape the public site's name, description, and accent."/>
-   <div className="admin-note">{isAdmin ? 'Settings are saved in PostgreSQL and apply immediately across the public website for all visitors.' : 'You are signed in as an Editor. Only Administrators can update global site settings.'}</div>
+   <PageHeader title="Settings" subtitle="Manage your account security and shape the public site's branding."/>
+   <div className="admin-note">{isAdmin ? 'Settings are saved in PostgreSQL and apply immediately across the public website for all visitors.' : 'You are signed in as an Editor. Only Administrators can update global site settings, but you can update your own password below.'}</div>
    <form onSubmit={save}>
     <div className="setting-grid">
      <section className="setting-card">
@@ -2478,6 +2566,55 @@ function SettingsView({settings,onSaveSettings,user}) {
     </div>
     {isAdmin && <button className="btn btn-primary" style={{marginTop:16}} type="submit" disabled={saving}>{saving?'Saving…':'Save settings'}</button>}
    </form>
+   <section className="setting-card" style={{marginTop:20,maxWidth:560}}>
+    <h2>Account security</h2>
+    <p style={{fontSize:12,color:'#747780',marginTop:-8,marginBottom:16}}>
+     Update the password for <strong>{user?.email}</strong>. Changing your password signs out any other active sessions automatically.
+    </p>
+    {pwError && <div className="form-error" role="alert">{pwError}</div>}
+    {pwSuccess && <div className="form-message" role="status">{pwSuccess}</div>}
+    <form onSubmit={handlePasswordSubmit}>
+     <div className="field">
+      <label htmlFor="current-password">Current password</label>
+      <input
+       id="current-password"
+       type="password"
+       required
+       autoComplete="current-password"
+       value={pwForm.currentPassword}
+       onChange={e=>{setPwForm({...pwForm,currentPassword:e.target.value});setPwError('');setPwSuccess('');}}
+       placeholder="Enter your current password"
+      />
+     </div>
+     <div className="field">
+      <label htmlFor="new-password">New password</label>
+      <input
+       id="new-password"
+       type="password"
+       required
+       minLength={8}
+       autoComplete="new-password"
+       value={pwForm.newPassword}
+       onChange={e=>{setPwForm({...pwForm,newPassword:e.target.value});setPwError('');setPwSuccess('');}}
+       placeholder="At least 8 characters"
+      />
+     </div>
+     <div className="field">
+      <label htmlFor="confirm-new-password">Confirm new password</label>
+      <input
+       id="confirm-new-password"
+       type="password"
+       required
+       minLength={8}
+       autoComplete="new-password"
+       value={pwForm.confirmPassword}
+       onChange={e=>{setPwForm({...pwForm,confirmPassword:e.target.value});setPwError('');setPwSuccess('');}}
+       placeholder="Re-enter your new password"
+      />
+     </div>
+     <button className="btn btn-primary" type="submit" disabled={pwSaving}>{pwSaving?'Updating…':'Update password'}</button>
+    </form>
+   </section>
   </div>
  );
 }
@@ -3039,7 +3176,7 @@ function App() {
   else if(route==='/admin/media')view=<MediaView toast={toast} onMediaActivity={recordActivity} user={currentUser}/>;
   else if(route==='/admin/navigation')view=<NavigationView navigation={store.navigation} onAddNav={handleAddNav} onUpdateNav={handleUpdateNav} onReorderNav={handleReorderNav} onDeleteNav={handleDeleteNav} toast={toast}/>;
   else if(route==='/admin/users')view=<UsersView user={currentUser} toast={toast} confirmAction={confirmAction} onUserActivity={recordActivity} go={go}/>;
-  else if(route==='/admin/settings')view=<SettingsView settings={store.settings} onSaveSettings={handleSaveSettings} user={currentUser}/>;
+  else if(route==='/admin/settings')view=<SettingsView settings={store.settings} onSaveSettings={handleSaveSettings} user={currentUser} toast={toast} onPasswordActivity={recordActivity}/>;
   else if(route==='/admin/deployment')view=<DeploymentView pages={pages} deployments={store.deployments} activities={store.activities} onCreateDeployment={handleCreateDeployment} onRestoreDeployment={handleRestoreDeployment} toast={toast}/>;
   else view=<AdminHome pages={pages} templates={store.templates} activities={store.activities} viewHistory={store.viewHistory} go={go} user={currentUser}/>;
   return <><AdminShell route={route} publicMode={publicMode} onPublic={()=>go('/')} settings={store.settings} user={currentUser} onSignOut={handleSignOut}>{view}</AdminShell>{confirm&&<Modal title="Please confirm" onClose={()=>setConfirm(null)} actions={<><button className="btn btn-outline" onClick={()=>setConfirm(null)}>Cancel</button><button className="btn btn-danger" onClick={()=>{confirm.action();setConfirm(null)}}>Confirm</button></>}><p>{confirm.message}</p></Modal>}{toastText&&<div role="status" className="toast">{toastText}</div>}</>;

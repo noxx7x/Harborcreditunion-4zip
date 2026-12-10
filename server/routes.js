@@ -19,6 +19,7 @@ import {
   normalizeEmail,
   hashPassword,
   verifyPassword,
+  generateTemporaryPassword,
   generateInviteToken,
   verifyInviteToken,
   serializeUser,
@@ -26,6 +27,7 @@ import {
   clearSessionCookie,
   createSession,
   deleteSessionById,
+  deleteUserSessions,
   attachAuth,
   requireAuth,
   requireRole,
@@ -314,6 +316,49 @@ router.post("/auth/logout", async (req, res, next) => {
   }
 });
 
+router.post("/auth/change-password", requireAuth, async (req, res, next) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || "");
+    const newPassword = String(req.body?.newPassword || "");
+
+    if (!currentPassword) {
+      return res.status(400).json({ error: "Current password is required." });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: "New password must be at least 8 characters." });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: "New password must be different from your current password." });
+    }
+
+    const [userRow] = await db.select().from(users).where(eq(users.id, req.user.id)).limit(1);
+    if (!userRow || userRow.status !== "Active" || !verifyPassword(currentPassword, userRow.passwordHash)) {
+      return res.status(400).json({ error: "Current password is incorrect." });
+    }
+
+    const now = new Date();
+    const { updated, rawToken, expiresAt } = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(users)
+        .set({
+          passwordHash: hashPassword(newPassword),
+          updatedAt: now,
+        })
+        .where(eq(users.id, userRow.id))
+        .returning();
+
+      await deleteUserSessions(userRow.id, tx);
+      const session = await createSession(userRow.id, false, tx);
+      return { updated: row, ...session };
+    });
+
+    setSessionCookie(req, res, rawToken, expiresAt);
+    res.json({ ok: true, user: serializeUser(updated) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Workspace user management (Administrator only)
 router.get("/users", requireRole("Administrator"), async (_req, res, next) => {
   try {
@@ -394,6 +439,52 @@ router.post("/users/:id/reinvite", requireRole("Administrator"), async (req, res
       inviteToken: rawToken,
       inviteExpiresAt: expiresAt,
       invitePath: `/register?invite=${encodeURIComponent(rawToken)}&email=${encodeURIComponent(updated.email)}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post("/users/:id/reset-password", requireRole("Administrator"), async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (id === req.user.id) {
+      return res.status(400).json({
+        error: "Use the Change password form in Settings to update your own password.",
+      });
+    }
+
+    const [target] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    if (!target) {
+      return res.status(404).json({ error: "User not found." });
+    }
+    if (target.status !== "Active") {
+      return res.status(400).json({
+        error: "Only active team members can have their password reset. Generate a new invite link instead.",
+      });
+    }
+
+    const temporaryPassword = generateTemporaryPassword();
+    const now = new Date();
+
+    const { updated, sessionsRevoked } = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(users)
+        .set({
+          passwordHash: hashPassword(temporaryPassword),
+          updatedAt: now,
+        })
+        .where(eq(users.id, id))
+        .returning();
+
+      const revoked = await deleteUserSessions(id, tx);
+      return { updated: row, sessionsRevoked: revoked };
+    });
+
+    res.json({
+      ...serializeUser(updated),
+      temporaryPassword,
+      sessionsRevoked,
     });
   } catch (err) {
     next(err);

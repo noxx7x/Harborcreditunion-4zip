@@ -60,6 +60,28 @@ export function hashPassword(password) {
   return `scrypt$${salt}$${derived}`;
 }
 
+export function generateTemporaryPassword() {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghijkmnopqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "!@#$%&*";
+  const all = upper + lower + digits + symbols;
+  const chars = [
+    upper[crypto.randomInt(upper.length)],
+    lower[crypto.randomInt(lower.length)],
+    digits[crypto.randomInt(digits.length)],
+    symbols[crypto.randomInt(symbols.length)],
+  ];
+  for (let i = chars.length; i < 16; i++) {
+    chars.push(all[crypto.randomInt(all.length)]);
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+
 export function verifyPassword(password, storedHash) {
   if (!storedHash || typeof storedHash !== "string") return false;
   const parts = storedHash.split("$");
@@ -151,13 +173,13 @@ export function clearSessionCookie(req, res) {
   res.setHeader("Set-Cookie", parts.join("; "));
 }
 
-export async function createSession(userId, rememberMe = false) {
+export async function createSession(userId, rememberMe = false, executor = db) {
   const rawToken = crypto.randomBytes(32).toString("hex");
   const sessionId = hashSessionToken(rawToken);
   const ttl = rememberMe ? REMEMBER_TTL_MS : DEFAULT_TTL_MS;
   const expiresAt = new Date(Date.now() + ttl);
 
-  await db.insert(sessions).values({
+  await executor.insert(sessions).values({
     id: sessionId,
     userId,
     expiresAt,
@@ -166,9 +188,18 @@ export async function createSession(userId, rememberMe = false) {
   return { rawToken, sessionId, expiresAt };
 }
 
-export async function deleteSessionById(sessionId) {
+export async function deleteSessionById(sessionId, executor = db) {
   if (!sessionId) return;
-  await db.delete(sessions).where(eq(sessions.id, sessionId));
+  await executor.delete(sessions).where(eq(sessions.id, sessionId));
+}
+
+export async function deleteUserSessions(userId, executor = db) {
+  if (!userId) return 0;
+  const deleted = await executor
+    .delete(sessions)
+    .where(eq(sessions.userId, userId))
+    .returning({ id: sessions.id });
+  return deleted.length;
 }
 
 export async function attachAuth(req, _res, next) {

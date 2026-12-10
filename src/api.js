@@ -38,6 +38,12 @@ export const authApi = {
     request("/api/auth/logout", {
       method: "POST",
     }),
+
+  changePassword: ({ currentPassword, newPassword }) =>
+    request("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
 };
 
 export const usersApi = {
@@ -51,6 +57,11 @@ export const usersApi = {
 
   reinvite: (id) =>
     request(`/api/users/${encodeURIComponent(id)}/reinvite`, {
+      method: "POST",
+    }),
+
+  resetPassword: (id) =>
+    request(`/api/users/${encodeURIComponent(id)}/reset-password`, {
       method: "POST",
     }),
 
