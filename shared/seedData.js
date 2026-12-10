@@ -1,0 +1,207 @@
+export const seedPages = [
+  {
+    id: "home",
+    slug: "/",
+    title: "Home",
+    status: "Published",
+    template: "Editorial landing",
+    views: 12480,
+    sortOrder: 0,
+    content: {
+      headline: "Your financial journey starts here.",
+      description:
+        "A clearer way to manage everyday money. Get more from every day with thoughtful tools, useful rewards, and support that is always within reach.",
+      sections: [],
+    },
+  },
+  {
+    id: "features",
+    slug: "/features",
+    title: "Features",
+    status: "Published",
+    template: "Bento showcase",
+    views: 8240,
+    sortOrder: 1,
+    content: {
+      headline: "Money, made more manageable.",
+      description: "Useful tools for the decisions you make every day.",
+      sections: [],
+    },
+  },
+  {
+    id: "rewards",
+    slug: "/rewards",
+    title: "Rewards",
+    status: "Published",
+    template: "Rewards showcase",
+    views: 6410,
+    sortOrder: 2,
+    content: {
+      headline: "A little more back in your day.",
+      description: "Make everyday spending feel a little more rewarding.",
+      sections: [],
+    },
+  },
+  {
+    id: "services",
+    slug: "/services",
+    title: "Services",
+    status: "Published",
+    template: "Service grid",
+    views: 4980,
+    sortOrder: 3,
+    content: {
+      headline: "A service for every next step.",
+      description: "Explore a considered range of financial services, all in one place.",
+      sections: [],
+    },
+  },
+  {
+    id: "faq",
+    slug: "/faq",
+    title: "Frequently asked questions",
+    status: "Published",
+    template: "Help center",
+    views: 3890,
+    sortOrder: 4,
+    content: {
+      headline: "A few things you might be wondering.",
+      description: "Straightforward answers, without the small print.",
+      sections: [],
+    },
+  },
+  {
+    id: "contact",
+    slug: "/contact",
+    title: "Contact",
+    status: "Published",
+    template: "Contact split",
+    views: 2130,
+    sortOrder: 5,
+    content: {
+      headline: "We are here to help.",
+      description: "Tell us what you need. Our team will point you in the right direction.",
+      sections: [],
+    },
+  },
+  {
+    id: "about",
+    slug: "/about",
+    title: "About CashPlus",
+    status: "Published",
+    template: "Editorial story",
+    views: 0,
+    sortOrder: 6,
+    content: {
+      headline: "A better relationship with money.",
+      description: "We believe good financial services should feel clear, useful, and human.",
+      sections: [
+        {
+          id: "sec-about-mission",
+          type: "text",
+          eyebrow: "Our mission",
+          heading: "Make the important things easier to understand.",
+          body: "CashPlus is designed around the practical questions and small decisions that make up real life. Plain language, careful design, and support that makes the next step feel possible.",
+        },
+        {
+          id: "sec-about-cta",
+          type: "cta",
+          eyebrow: "Our promise",
+          heading: "Clarity before complexity.",
+          body: "Explore how CashPlus brings everyday money tools, member benefits, and straightforward support into one place.",
+          buttonLabel: "Explore features",
+          buttonHref: "/features",
+          tone: "dark",
+        },
+      ],
+    },
+  },
+  {
+    id: "business",
+    slug: "/business",
+    title: "Business banking",
+    status: "Draft",
+    template: "Business landing",
+    views: 0,
+    sortOrder: 7,
+    content: {
+      headline: "Built for the work you do.",
+      description: "Simple ways to keep your business moving.",
+      sections: [],
+    },
+  },
+];
+
+export const seedTemplates = [
+  {
+    id: "t1",
+    name: "Editorial landing",
+    category: "Landing pages",
+    description: "A confident, spacious starting point with a statement hero and modular features.",
+    tone: "indigo",
+    sortOrder: 0,
+  },
+  {
+    id: "t2",
+    name: "Bento showcase",
+    category: "Features",
+    description: "A flexible grid for explaining product benefits with clarity and rhythm.",
+    tone: "green",
+    sortOrder: 1,
+  },
+  {
+    id: "t3",
+    name: "Rewards showcase",
+    category: "Rewards",
+    description: "Warm, considered layout for perks, tiers, and member stories.",
+    tone: "warm",
+    sortOrder: 2,
+  },
+  {
+    id: "t4",
+    name: "Contact split",
+    category: "Contact",
+    description: "A direct support page with contact details beside a simple form.",
+    tone: "indigo",
+    sortOrder: 3,
+  },
+  {
+    id: "t5",
+    name: "Help center",
+    category: "Support",
+    description: "Searchable, calm FAQ layout organized around real customer questions.",
+    tone: "green",
+    sortOrder: 4,
+  },
+  {
+    id: "t6",
+    name: "Editorial story",
+    category: "About",
+    description: "Long-form story structure for company values and people.",
+    tone: "warm",
+    sortOrder: 5,
+  },
+];
+
+export const seedNavigation = [
+  { id: "n1", label: "Home", href: "/", enabled: true, sortOrder: 0 },
+  { id: "n2", label: "Features", href: "/features", enabled: true, sortOrder: 1 },
+  { id: "n3", label: "Rewards", href: "/rewards", enabled: true, sortOrder: 2 },
+  { id: "n4", label: "Services", href: "/services", enabled: true, sortOrder: 3 },
+  { id: "n5", label: "FAQ", href: "/faq", enabled: true, sortOrder: 4 },
+  { id: "n6", label: "Contact", href: "/contact", enabled: true, sortOrder: 5 },
+];
+
+export const seedSettings = {
+  id: "default",
+  siteName: "CashPlus",
+  accent: "#4f46e5",
+  description: "Everyday money, made clearer.",
+};
+
+export const seedActivities = [
+  { id: "a1", label: "Home page published", actor: "Maya Chen" },
+  { id: "a2", label: "Rewards page content updated", actor: "You" },
+  { id: "a3", label: "New template added to library", actor: "Maya Chen" },
+  { id: "a4", label: "Contact page reviewed", actor: "Jordan Lee" },
+];
