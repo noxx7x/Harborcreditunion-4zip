@@ -1,8 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 .studio-login {
-  --sl-ink: #101522;
-  --sl-muted: #747988;
+  --sl-ink: #263e0f;
+  --sl-muted: #5c5c5c;
   --sl-line: #e4e5e9;
   --sl-paper: #f5f4f1;
   min-height: 100vh;
@@ -22,10 +22,10 @@
   align-items: center;
   justify-content: space-between;
   background: #101522;
-  color: #f4f4f3;
+  color: #263e0f;
 }
 .studio-login__brand { display: flex; align-items: center; gap: 12px; font: 600 14px "Space Grotesk", sans-serif; letter-spacing: -.3px; }
-.studio-login__brandmark { width: 31px; height: 31px; display: grid; place-items: center; background: #f4f4f3; color: #101522; border-radius: 8px; font-size: 15px; font-weight: 700; }
+.studio-login__brandmark { width: 31px; height: 31px; display: grid; place-items: center; background: #000000; color: #263e0f; border-radius: 8px; font-size: 15px; font-weight: 700; }
 .studio-login__brand i { margin: 0 6px; color: #697080; font-style: normal; font-weight: 400; }
 .studio-login__brand b { color: #b8bdc8; font-weight: 500; }
 .studio-login__topmeta { display: flex; align-items: center; gap: 33px; font-size: 11px; color: #c5c8d0; }

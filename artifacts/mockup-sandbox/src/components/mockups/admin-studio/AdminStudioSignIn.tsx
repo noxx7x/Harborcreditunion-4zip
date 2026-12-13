@@ -39,29 +39,57 @@ export default function AdminStudioSignIn() {
   return (
     <div className="studio-login">
       <header className="studio-login__topbar">
-        <a className="studio-login__brand" href="#" onClick={(e) => e.preventDefault()}>
+        <a
+          className="studio-login__brand"
+          href="#"
+          onClick={(e) => e.preventDefault()}
+        >
           <span className="studio-login__brandmark">C</span>
-          <span>CashPlus <i>/</i> <b>Admin Studio</b></span>
+          <span>
+            CashPlus <i>/</i> <b>Admin Studio</b>
+          </span>
         </a>
         <div className="studio-login__topmeta">
-          <span className="studio-login__secure"><span /> Secure team access</span>
-          <a href="#" onClick={(e) => e.preventDefault()}>Public website <ArrowIcon /></a>
+          <span className="studio-login__secure">
+            <span /> Secure team access
+          </span>
+          <a href="#" onClick={(e) => e.preventDefault()}>
+            Public website <ArrowIcon />
+          </a>
         </div>
       </header>
 
       <main className="studio-login__main">
-        <div className="studio-login__eyebrow"><span>WORKSPACE ACCESS</span><span className="studio-login__rule" /></div>
-        <section className="studio-login__panel" aria-label="Admin Studio sign in">
+        <div className="studio-login__eyebrow">
+          <span>WORKSPACE ACCESS</span>
+          <span className="studio-login__rule" />
+        </div>
+        <section
+          className="studio-login__panel"
+          aria-label="Admin Studio sign in"
+        >
           <div className="studio-login__formside">
             <div className="studio-login__intro">
               <span className="studio-login__overline">CashPlus team</span>
-              <h1>Good to have<br />you <em>back.</em></h1>
-              <p>Sign in with your team credentials to manage pages, media, and publishing.</p>
+              <h1>
+                Good to have
+                <br />
+                you <em>back.</em>
+              </h1>
+              <p>
+                Sign in with your team credentials to manage pages, media, and
+                publishing.
+              </p>
             </div>
 
             {notice && (
-              <div className={`studio-login__alert ${locked ? "is-locked" : ""}`} role="alert">
-                <span className="studio-login__alertmark">{locked ? "!" : "×"}</span>
+              <div
+                className={`studio-login__alert ${locked ? "is-locked" : ""}`}
+                role="alert"
+              >
+                <span className="studio-login__alertmark">
+                  {locked ? "!" : "×"}
+                </span>
                 <span>{notice}</span>
               </div>
             )}
@@ -93,13 +121,25 @@ export default function AdminStudioSignIn() {
               </label>
               <div className="studio-login__formmeta">
                 <label className="studio-login__remember">
-                  <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(event) => setRemember(event.target.checked)}
+                  />
                   <span className="studio-login__check" />
                   Remember me for 30 days
                 </label>
-                <span className="studio-login__attempts">{failures > 0 && !locked ? `${3 - failures} attempts remaining` : ""}</span>
+                <span className="studio-login__attempts">
+                  {failures > 0 && !locked
+                    ? `${3 - failures} attempts remaining`
+                    : ""}
+                </span>
               </div>
-              <button className="studio-login__submit" type="submit" disabled={locked}>
+              <button
+                className="studio-login__submit"
+                type="submit"
+                disabled={locked}
+              >
                 <span>{locked ? "Sign-in paused" : "Sign in to Studio"}</span>
                 <ArrowIcon />
               </button>
@@ -107,42 +147,70 @@ export default function AdminStudioSignIn() {
 
             <div className="studio-login__invite">
               <span>Joining the team?</span>
-              <a href="#" onClick={(e) => e.preventDefault()}>Activate with an invitation code <ArrowIcon /></a>
+              <a href="#" onClick={(e) => e.preventDefault()}>
+                Activate with an invitation code <ArrowIcon />
+              </a>
             </div>
           </div>
 
           <aside className="studio-login__side">
             <div className="studio-login__sidehead">
-              <div className="studio-login__shield"><ShieldMark /></div>
+              <div className="studio-login__shield">
+                <ShieldMark />
+              </div>
               <span>YOUR WORKSPACE, PROTECTED</span>
             </div>
             <div className="studio-login__sidecopy">
-              <div className="studio-login__index">01 <span>—</span> PRIVATE BY DESIGN</div>
-              <h2>Only your team<br />gets through.</h2>
-              <p>Admin Studio is reserved for invited CashPlus team members. Your role determines what you can view and change.</p>
+              <div className="studio-login__index">
+                01 <span>—</span> PRIVATE BY DESIGN
+              </div>
+              <h2>
+                Only your team
+                <br />
+                gets through.
+              </h2>
+              <p>
+                Admin Studio is reserved for invited CashPlus team members. Your
+                role determines what you can view and change.
+              </p>
             </div>
             <div className="studio-login__safety">
               <div className="studio-login__safetyitem">
-                <span className="studio-login__safetyicon"><ShieldMark /></span>
-                <span><b>Protected sessions</b><small>Secure, private access</small></span>
+                <span className="studio-login__safetyicon">
+                  <ShieldMark />
+                </span>
+                <span>
+                  <b>Protected sessions</b>
+                  <small>Secure, private access</small>
+                </span>
                 <span className="studio-login__checkmark">✓</span>
               </div>
               <div className="studio-login__safetyitem">
                 <span className="studio-login__safetyicon">02</span>
-                <span><b>Role-based access</b><small>Administrator or Editor</small></span>
+                <span>
+                  <b>Role-based access</b>
+                  <small>Administrator or Editor</small>
+                </span>
                 <span className="studio-login__checkmark">✓</span>
               </div>
             </div>
             <div className="studio-login__sidefoot">
               <span>Workspace status</span>
-              <span><i /> Operational</span>
+              <span>
+                <i /> Operational
+              </span>
             </div>
             <div className="studio-login__watermark">CP</div>
           </aside>
         </section>
         <footer className="studio-login__footer">
-          <span>© CashPlus <i>·</i> Admin Studio</span>
-          <span><span className="studio-login__lock">⌑</span> Protected workspace <i>·</i> Session cookies</span>
+          <span>
+            © CashPlus <i>·</i> Admin Studio
+          </span>
+          <span>
+            <span className="studio-login__lock">⌑</span> Protected workspace{" "}
+            <i>·</i> Session cookies
+          </span>
         </footer>
       </main>
     </div>

@@ -8,6 +8,12 @@ export default defineConfig({
   schema: "./shared/schema.js",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL,
+    _url: process.env.DATABASE_URL,
+    get url() {
+      return this._url;
+    },
+    set url(value) {
+      this._url = value;
+    },
   },
 });

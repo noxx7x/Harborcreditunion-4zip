@@ -2,11 +2,11 @@
 
 .wl-signin {
   --wl-ink: #30271f;
-  --wl-muted: #837568;
+  --wl-muted: #263e0f;
   --wl-paper: #f5f0e7;
-  --wl-card: #fffdf8;
-  --wl-line: #e5dbcb;
-  --wl-rust: #9c4f37;
+  --wl-card: #333333;
+  --wl-line: #831100;
+  --wl-rust: #00eb00;
   min-height: 100dvh;
   color: var(--wl-ink);
   background:
