@@ -33,10 +33,12 @@ async function startServer() {
       root: rootDir,
       server: {
         middlewareMode: true,
-        hmr: { server: httpServer },
+        ws: { server: httpServer },
         allowedHosts: true,
       },
-      appType: "spa",
+      // Express serves the SPA shell after Vite middleware so that the HTML
+      // transformation always injects the React Fast Refresh preamble.
+      appType: "custom",
     });
 
     app.use(vite.middlewares);
@@ -61,6 +63,17 @@ async function startServer() {
       res.sendFile(path.join(distDir, "index.html"));
     });
   }
+
+  httpServer.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+      console.error(
+        `Port ${port} is already in use. Stop the other process or set PORT to a free port, for example: PORT=5001 npm run dev.`
+      );
+    } else {
+      console.error("CashPlus server failed to listen:", error);
+    }
+    process.exit(1);
+  });
 
   httpServer.listen(port, "0.0.0.0", () => {
     console.log(

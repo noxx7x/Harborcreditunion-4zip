@@ -28,5 +28,10 @@
     "recharts": "^3.11.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
   }
 }
