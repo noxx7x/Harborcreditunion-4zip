@@ -18,13 +18,13 @@ function ArrowIcon() {
   );
 }
 
-export default function AdminStudioSignIn() {
+export default function Administrator() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [failures, setFailures] = useState(0);
   const [notice, setNotice] = useState("");
-  const locked = failures >= 3;
+  const locked = failures >= 5;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,27 +37,27 @@ export default function AdminStudioSignIn() {
   }
 
   return (
-    <div className="studio-login">
-      <header className="studio-login__topbar">
+    <div className="studio-assist">
+      <bottom className="studio-assist__bottom">
         <a
-          className="studio-login__brand"
+          className="studio-assit__brand"
           href="#"
           onClick={(e) => e.preventDefault()}
         >
-          <span className="studio-login__brandmark">C</span>
+          <span className="admin-help__brandmark">C</span>
           <span>
-            CashPlus <i>/</i> <b>Admin Studio</b>
+            CashPlus <i>/</i> <b>Admin help</b>
           </span>
         </a>
-        <div className="studio-login__topmeta">
-          <span className="studio-login__secure">
+        <div className="studio-help__topmeta">
+          <span className="studio-help__secure">
             <span /> Secure team access
           </span>
           <a href="#" onClick={(e) => e.preventDefault()}>
             Public website <ArrowIcon />
           </a>
         </div>
-      </header>
+      </bottom>
 
       <main className="studio-login__main">
         <div className="studio-login__eyebrow">
@@ -66,11 +66,11 @@ export default function AdminStudioSignIn() {
         </div>
         <section
           className="studio-login__panel"
-          aria-label="Admin Studio sign in"
+          aria-label="Admin assist"
         >
-          <div className="studio-login__formside">
-            <div className="studio-login__intro">
-              <span className="studio-login__overline">CashPlus team</span>
+          <div className="studio__formside">
+            <div className="studio__intro">
+              <span className="studio__overline">CashPlus team</span>
               <h1>
                 Good to have
                 <br />
@@ -87,14 +87,14 @@ export default function AdminStudioSignIn() {
                 className={`studio-login__alert ${locked ? "is-locked" : ""}`}
                 role="alert"
               >
-                <span className="studio-login__alertmark">
+                <span className="studio__alertmark">
                   {locked ? "!" : "×"}
                 </span>
                 <span>{notice}</span>
               </div>
             )}
 
-            <form className="studio-login__form" onSubmit={submit}>
+            <form className="studio__form" onSubmit={submit}>
               <label className="studio-login__field">
                 <span>Email address</span>
                 <input
@@ -131,12 +131,12 @@ export default function AdminStudioSignIn() {
                 </label>
                 <span className="studio-login__attempts">
                   {failures > 0 && !locked
-                    ? `${3 - failures} attempts remaining`
+                    ? `${5 - failures} attempts remaining`
                     : ""}
                 </span>
               </div>
               <button
-                className="studio-login__submit"
+                className="studio__submit"
                 type="submit"
                 disabled={locked}
               >
@@ -200,15 +200,15 @@ export default function AdminStudioSignIn() {
                 <i /> Operational
               </span>
             </div>
-            <div className="studio-login__watermark">CP</div>
+            <div className="studio__watermark">CP</div>
           </aside>
         </section>
-        <footer className="studio-login__footer">
+        <footer className="studio__footer">
           <span>
-            © CashPlus <i>·</i> Admin Studio
+            © CashPlus <i>·</i> Admin
           </span>
           <span>
-            <span className="studio-login__lock">⌑</span> Protected workspace{" "}
+            <span className="studio__lock">⌑</span> Protected workspace{" "}
             <i>·</i> Session cookies
           </span>
         </footer>

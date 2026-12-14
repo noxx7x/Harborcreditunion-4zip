@@ -113,11 +113,11 @@ export const pageViews = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    index("page_views_page_visitor_created_idx").on(
+    index("cp_page_views_page_visitor_created_idx").on(
       table.pageId,
       table.visitorKey,
       table.createdAt
     ),
-    index("page_views_created_at_idx").on(table.createdAt),
+    index("cp_page_views_created_at_idx").on(table.createdAt),
   ]
 );

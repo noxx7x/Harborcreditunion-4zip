@@ -18,9 +18,25 @@ waitForPort = 5000
 [workflows.workflow.metadata]
 outputType = "webview"
 
+[[workflows.workflow]]
+name = "Run"
+mode = "sequential"
+author = 66298894
+
+[[workflows.workflow.tasks]]
+task = "packager.installForAll"
+
+[[workflows.workflow]]
+name = "Start Run"
+mode = "parallel"
+author = 66298894
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Run"
+
 [[ports]]
 localPort = 5000
-externalPort = 80
 
 [[ports]]
 localPort = 5001
