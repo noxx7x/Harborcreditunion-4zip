@@ -6,14 +6,9 @@ if (!process.env.DATABASE_URL) {
 
 export default defineConfig({
   schema: "./shared/schema.js",
+  out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    _url: process.env.DATABASE_URL,
-    get url() {
-      return this._url;
-    },
-    set url(value) {
-      this._url = value;
-    },
+    url: process.env.DATABASE_URL,
   },
 });
