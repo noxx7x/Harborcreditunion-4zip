@@ -54,6 +54,3 @@ timeoutMs = 120000
 
 [rules.formatter.fileExtensions.".js"]
 id = "module:nodejs-26/languageServer:typescript-language-server"
-
-[objectStorage]
-defaultBucketID = "replit-objstore-3cbaad2a-c347-44fa-8b0f-87ef8a86c2cd"
